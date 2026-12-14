@@ -71,13 +71,15 @@ namespace FileCompressionTool
             if (method == CompressionMethod.Gzip && !outputPath.EndsWith(".gz"))
                 throw new ArgumentException("GZip output must end with .gz");
 
-            using FileStream input = File.OpenRead(inputPath);
-            using FileStream output = File.Create(outputPath);
-
-            if (method == CompressionMethod.Rle)
-                RleCodec.Encode(input, output);
-            else
-                GzipCodec.Encode(input, output);
+            // Close both streams before reading sizes, so the stats see the flushed file.
+            using (FileStream input = File.OpenRead(inputPath))
+            using (FileStream output = File.Create(outputPath))
+            {
+                if (method == CompressionMethod.Rle)
+                    RleCodec.Encode(input, output);
+                else
+                    GzipCodec.Encode(input, output);
+            }
 
             PrintStats(inputPath, outputPath);
             Console.WriteLine("Compression completed.\n");
@@ -94,17 +96,19 @@ namespace FileCompressionTool
             Console.Write("Enter output file path: ");
             string outputPath = Console.ReadLine()!.Trim('"');
 
-            using FileStream input = File.OpenRead(inputPath);
-            using FileStream output = File.Create(outputPath);
-
             string ext = Path.GetExtension(inputPath).ToLower();
-
-            if (ext == ".rle")
-                RleCodec.Decode(input, output);
-            else if (ext == ".gz")
-                GzipCodec.Decode(input, output);
-            else
+            if (ext != ".rle" && ext != ".gz")
                 throw new ArgumentException("Unsupported file type.");
+
+            // Close both streams before reading sizes, so the stats see the flushed file.
+            using (FileStream input = File.OpenRead(inputPath))
+            using (FileStream output = File.Create(outputPath))
+            {
+                if (ext == ".rle")
+                    RleCodec.Decode(input, output);
+                else
+                    GzipCodec.Decode(input, output);
+            }
 
             PrintStats(inputPath, outputPath);
             Console.WriteLine("Decompression completed.\n");
