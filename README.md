@@ -1,111 +1,48 @@
-# TasteLab
+# File Compression Tool
 
-TasteLab is a nutrition and wellness web app: browse healthy recipes by category, keep a grocery list, and track daily health goals in one place.
+A C# console app that compresses and decompresses any file with one of two methods:
 
-## What it does
+- **RLE (run-length encoding)**, written by hand in `RleCodec.cs`
+- **GZip**, using .NET's built-in `GZipStream`
 
-| Page | What works today |
-|---|---|
-| **Welcome / Login** | Landing page; sign in with any email + password (demo login, stored in `localStorage`) |
-| **Home** | Dashboard with featured recipes and quick links |
-| **Recipes** | Recipe list with search and diet filters; recipe detail with ingredients, steps and nutrition |
-| **Categories** | Recipes grouped by category (breakfast, lunch, dinner, desserts, snacks, salads) |
-| **Grocery List** | Add, check off and delete items |
-| **Wellness** | Health goals checklist, daily tracker, wellness stats and activity log |
-| **Profile** | Edit name and dietary preferences |
+After each operation it prints the file size before and after, and the compression ratio.
 
-Data resets when you clear the browser's site data.
+![Compressing and restoring a file](docs/demo.png)
 
-## Tech stack
+## Run it
 
-- React 18 + TypeScript
-- Vite
-- Tailwind CSS
-- React Router
-- lucide-react icons
-
-`src/backend/` is **not** a backend: `api.ts` and `server.js` are in-browser mock APIs that read and write `localStorage`, written so a real API can replace them later.
-
-## Run it locally
-
-Requires Node.js 18 or newer.
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```bash
-git clone https://github.com/Samija123/TasteLab.git
-cd TasteLab
-npm install
-npm run dev
+git clone https://github.com/Samija123/File-Compression-Tool.git
+cd File-Compression-Tool
+dotnet run
 ```
 
-Open the URL Vite prints (usually http://localhost:5173) and sign in with any email and password.
+Then pick an option from the menu:
 
-Other scripts:
-
-```bash
-npm run build     # type-check and build to dist/
-npm run preview   # serve the production build
-npm run lint
+```
+1) Compress with RLE (.rle)
+2) Compress with GZip (.gz)
+3) Decompress (.rle or .gz)
+4) Exit
 ```
 
-Recipe photos load from Unsplash, so they need an internet connection.
+Enter the input and output paths when asked. The output must end in `.rle` or `.gz` to match the method; decompression picks the method from the extension.
 
-## Tests
+You can also open `FileCompressionTool.sln` in Visual Studio or Rider.
 
-`tests/` holds early Playwright UI tests. They are not wired into `package.json` yet; to try them:
+## How RLE works here
 
-```bash
-npm install -D @playwright/test
-npx playwright install
-npx playwright test
-```
+The encoder reads the file byte by byte and writes each run as two bytes: **count** (1–255) and **value**. A run of 1,000 identical bytes becomes 4 runs = 8 bytes.
 
-The tests in `tests/tests/backend/` mock HTTP endpoints that the app does not call yet.
+Because every single byte costs two bytes when it is not repeated, RLE only helps on data with long runs of the same byte (simple bitmaps, padded files). On text, `.docx`, `.pdf` or `.jpg` it usually makes the file **bigger**, up to twice the size. GZip is the better choice for those.
 
 ## Project structure
 
-```
-src/
-  pages/        one component per route (Home, Recipes, Wellness, ...)
-  components/   Navbar, Footer, Layout
-  context/      AuthContext (demo login)
-  backend/      in-browser mock API over localStorage
-  routes.tsx    route table
-tests/          Playwright specs
-```
-
-## Planned
-
-These were in the original project plan and are **not built yet**:
-
-- Node.js API and SQL database (PostgreSQL or MySQL) for real accounts and saved data
-- Weekly meal planner
-- Grocery list generated automatically from chosen recipes
-- Ingredient substitution suggestions
-- Goal progress charts based on real tracked data
-
-## More screenshots
-
-**Demo**
-![Demo](docs/screenshots/image.png)
-
-**Home**
-![Home](docs/screenshots/image-1.png)
-![Home](docs/screenshots/image-2.png)
-![Home](docs/screenshots/image-3.png)
-
-**Recipes**
-![Recipes](docs/screenshots/image-4.png)
-![Recipes](docs/screenshots/image-5.png)
-![Recipes](docs/screenshots/image-6.png)
-
-**Categories**
-![Categories](docs/screenshots/image-7.png)
-
-**Grocery list**
-![Grocery list](docs/screenshots/image-8.png)
-
-**Wellness**
-![Wellness](docs/screenshots/image-9.png)
-
-**Profile**
-![Profile](docs/screenshots/image-10.png)
+| File | Purpose |
+|---|---|
+| `Program.cs` | Menu, file handling, size statistics |
+| `RleCodec.cs` | RLE encoder and decoder |
+| `GZipCodec.cs` | GZip wrapper around `GZipStream` |
+| `CompressionMethod.cs` | `CompressionMethod` enum (Rle, Gzip) |
